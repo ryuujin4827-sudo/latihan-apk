@@ -18,9 +18,11 @@ jobs:
         run: git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git
       - name: Buat project Android
         run: python3 SDL/build-scripts/create-android-project.py --variant copy --output android-out com.contoh.sdlhalo sdl-halo/main.c
+      - name: Lihat isi folder
+        run: find android-out -maxdepth 3 | head -40
       - name: Build
-        working-directory: android-out
         run: |
+          cd "$(dirname "$(find android-out -name gradlew | head -n 1)")"
           chmod +x gradlew
           ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
