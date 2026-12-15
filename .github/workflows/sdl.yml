@@ -1,0 +1,29 @@
+name: Build SDL APK
+on:
+  push:
+    paths:
+      - 'sdl-halo/**'
+      - '.github/workflows/sdl.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Ambil SDL
+        run: git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git
+      - name: Buat project Android
+        run: python3 SDL/build-scripts/create-android-project.py --variant copy --output android-out com.contoh.sdlhalo sdl-halo/main.c
+      - name: Build
+        working-directory: android-out
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdl-apk
+          path: android-out/**/*.apk
