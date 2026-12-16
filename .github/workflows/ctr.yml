@@ -27,6 +27,8 @@ jobs:
           sed -i 's/^#define SDL_MAIN_HANDLED/#ifndef __ANDROID__\n#define SDL_MAIN_HANDLED\n#endif/' $P/main.c
           cp ctr-android-cmake/* $P/
           sed -i "s/abiFilters 'arm64-v8a'/abiFilters 'armeabi-v7a'/" android-out/com.contoh.ctrnative/app/build.gradle
+      - name: Patch OpenGL ES
+        run: python3 ctr-android-cmake/patch.py android-out/com.contoh.ctrnative/app/jni/src
       - name: Build
         working-directory: android-out/com.contoh.ctrnative
         run: |
