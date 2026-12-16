@@ -1,0 +1,42 @@
+name: Build CTR Android
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/ctr.yml'
+      - 'ctr-android-cmake/**'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Ambil SDL dan CTR Native
+        run: |
+          git clone --depth 1 --branch release-3.4.22 https://github.com/libsdl-org/SDL.git
+          git clone --depth 1 https://github.com/CTR-tools/ctr-native.git
+      - name: Buat project Android
+        run: python3 SDL/build-scripts/create-android-project.py --variant copy --output android-out com.contoh.ctrnative ctr-native/main.c
+      - name: Pasang source CTR Native
+        run: |
+          P=android-out/com.contoh.ctrnative/app/jni/src
+          cp -r ctr-native/game ctr-native/include ctr-native/platform $P/
+          sed -i 's/^#define SDL_MAIN_HANDLED/#ifndef __ANDROID__\n#define SDL_MAIN_HANDLED\n#endif/' $P/main.c
+          cp ctr-android-cmake/CMakeLists.txt $P/CMakeLists.txt
+          sed -i "s/abiFilters 'arm64-v8a'/abiFilters 'armeabi-v7a'/" android-out/com.contoh.ctrnative/app/build.gradle
+      - name: Build
+        working-directory: android-out/com.contoh.ctrnative
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
+      - name: Ringkasan error
+        if: failure()
+        run: grep -n "error:" android-out/com.contoh.ctrnative/build.log | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ctr-apk
+          path: android-out/**/*.apk
