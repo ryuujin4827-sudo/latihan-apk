@@ -24,3 +24,11 @@ rep("glPushDebugGroup(GL_DEBUG_SOURCE_APPLICATION, 0x8000, strlen(label), label)
 rep("glPopDebugGroup();", "(void)0;", "pop debug")
 
 open(p, "w", encoding="utf-8").write(t)
+
+import os
+m = os.path.normpath(os.path.join(src, "..", "..", "src", "main", "AndroidManifest.xml"))
+x = open(m, encoding="utf-8").read()
+if "MANAGE_EXTERNAL_STORAGE" not in x:
+    x = x.replace("<application", '<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>\n    <application', 1)
+open(m, "w", encoding="utf-8").write(x)
+print("[patch] izin semua file:", "MANAGE_EXTERNAL_STORAGE" in x)
